@@ -1,0 +1,45 @@
+序列化器（Serializer）是Django REST Framework中的核心组件，
+主要负责数据格式转换和验证。简单来说，它有两个主要功能：
+1.序列化 ：将Django模型实例等复杂数据类型转换成JSON、XML等可传输格式
+2.反序列化 ：将客户端传来的JSON等数据转换成Python对象，并进行数据验证和保存
+
+以下面代码为例：
+class SchoolSerializer(serializers.ModelSerializer):
+  class Meta:
+    # 指定该序列化器基于School模型
+    model = School
+    # 指定要包含的字段，这里是所有字段
+    fields = '__all__'
+
+### 1. 数据获取过程
+teachers = serializers.SerializerMethodField()
+    def get_teachers(self, obj):
+        return obj.teacher_set.values()
+核心工作流程 ：
+1.
+   当序列化一个 Course 对象时，Django REST Framework会为每个字段生成对应的值
+2.
+   对于 teachers 字段，由于它是 SerializerMethodField 类型，系统会调用
+   对应的 get_teachers 方法
+3.
+   get_teachers 方法接收当前正在序列化的 Course 对象作为 obj 参数
+4.
+   通过Django ORM的反向关系查询语法 obj.teacher_set 获取所有与该课程关联的教师对象
+5.
+   调用 .values() 方法将这些教师对象转换为字典列表
+### 2. values()方法的作用
+- values() 方法 ：Django QuerySet的方法，返回一个包含模型字段数据的字典列表
+- 当前实现 ： obj.teacher_set.values() 不指定任何字段时，会返回教师对象的 所有字段 ，包括id、name以及其他所有在Teacher模型中定义的字段
+- 为什么能获取到id和name ：因为id是Django模型的默认主键字段，name应该是在Teacher模型中定义的一个字段
+### 3. 返回值的流向
+返回值传递路径 ：
+
+1.
+   get_teachers 方法返回一个包含教师信息的字典列表
+2.
+   这个返回值被赋给序列化数据中的 teachers 字段
+3.
+   当序列化完成后，这些数据会被包含在最终的JSON响应中
+4.
+   前端可以通过API响应中的 teachers 字段访问这些教师数据
+

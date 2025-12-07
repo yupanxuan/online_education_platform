@@ -1,0 +1,25 @@
+1、query_params专门用于获取和处理 HTTP 请求 URL 中的查询参数（Query Parameters）
+
+2、query_params 是一个类似字典的对象（实际上是 QueryDict 类型），
+   用于存储 URL 中通过 ? 后面附加的键值对参数。
+  
+3、query_params的主要特性
+- 类似字典的接口 ：支持 in 操作符检查键是否存在，支持 [] 语法获取值
+- 可获取多值参数 ：对于像 ?ids=1&ids=2 这样的重复参数，
+  可以使用 getlist('ids') 获取所有值
+- URL 解码处理 ：自动对 URL 编码的参数值进行解码
+
+4、query_params与 request.GET 的区别
+- request.GET 仅在处理 HTTP GET 请求时有效
+- query_params 在所有 HTTP 方法中都可使用，是 DRF 推荐的更一致的方式
+- 两者在处理 GET 请求时功能相同，但 query_params 更符合 RESTful API 的概念
+
+5、paginate_queryset 方法接收三个参数：
+1.
+   schools : 需要分页的查询集（QuerySet），即前面代码中从数据库获取的学校数据
+2.
+   request : HTTP请求对象，包含用户的查询参数（如page和size）
+3.
+   self : 视图实例本身，用于访问视图相关的属性和方法
+- 方法返回值 items 是经过分页处理后的数据集，只包含当前页的数据
+

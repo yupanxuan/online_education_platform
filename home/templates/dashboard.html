@@ -1,0 +1,128 @@
+<!-- 仪表盘，继承Django的后台管理基础布局 -->
+{% extends "admin/base_site.html" %}
+<!-- 加载Django的i18n、admin_urls、static、admin_modify模板标签 -->
+{% load i18n admin_urls static admin_modify %}
+
+<!-- 定义品牌名称 -->
+{% block branding %}
+<a class="app-header__logo" href="{% url 'admin:index' %}" style="white-space:pre">{{ site_header|default:'网上教育服务系统'}}</a>
+{% endblock %}
+
+<!-- 移除面包屑导航 -->
+{% block breadcrumbs %}{% endblock %}
+{% block coltype %}colM{% endblock %}
+
+<!-- 定义仪表盘主要内容 -->
+{% block content %}
+<div class="row">
+  {% for icon in icons %}
+  <div class="col-md-6 col-lg-3">
+    <div class="widget-small {{ icon.style }} coloured-icon">
+      <i class="icon fa {{ icon.icon | default:'fa-users' }} fa-3x"></i>
+      <div class="info">
+        <h4>{{ icon.title }}</h4>
+        <a href="{{ icon.link }}">
+          <p><b>{{ icon.value }}</b></p>
+        </a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="row">
+  <!--用折线图、饼状图展示统计结果-->
+  {% for chart in charts %}
+  <div class="col-md-6">
+    <div class="tile">
+      <h3 class="tile-title">{{ chart.title }}</h3>
+      <div class="embed-responsive embed-responsive-16by9">
+        <canvas class="embed-responsive-item" id="{{ chart.name }}"></canvas>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block extrafoot %}
+<!-- 引入必要的库-->
+<!-- 使用CDN加载Chart.js，避免路径问题 -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{{ charts|json_script:"charts-data" }}
+<script type="text/javascript">
+  // 调试信息：检查Chart.js是否加载成功
+  console.log('Chart.js是否加载成功:', typeof Chart !== 'undefined');
+  
+  // 将Django传递的数据转换为JavaScript变量
+  try {
+    var chartsData = JSON.parse(document.getElementById('charts-data').textContent);
+    console.log('图表数据加载成功:', chartsData);
+  } catch (e) {
+    console.error('图表数据加载失败:', e);
+  }
+
+  // 页面加载完成后执行
+  document.addEventListener('DOMContentLoaded', function () {
+    console.log('DOM加载完成，开始渲染图表');
+    
+    // 确保chartsData已定义
+    if (typeof chartsData === 'undefined') {
+      console.error('chartsData未定义');
+      return;
+    }
+    
+    // 遍历charts数据
+    chartsData.forEach(function (chart) {
+      console.log('处理图表:', chart.name, chart.type);
+      
+      // 获取画布元素
+      var canvas = document.getElementById(chart.name);
+      if (!canvas) {
+        console.error('找不到画布元素:', chart.name);
+        return; 
+      }
+
+      var ctx = canvas.getContext('2d');
+      console.log('获取画布上下文:', !!ctx);
+
+      // 根据图表类型创建不同的图表
+      if (chart.type === 'Line') {
+        // 创建折线图
+        console.log('创建折线图，数据:', chart);
+        var lineChart = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: chart.labels,
+            datasets: chart.datasets
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false
+          }
+        });
+      } else if (chart.type === 'Pie') {
+        // 创建饼图 - 使用通用兼容的格式
+        var pieData = {
+          labels: chart.datasets.map(function(item) { return item.label; }),
+          datasets: [{
+            data: chart.datasets.map(function(item) { return item.value; }),
+            backgroundColor: chart.datasets.map(function(item) { return item.color; }),
+            hoverBackgroundColor: chart.datasets.map(function(item) { return item.highlight; })
+          }]
+        };
+        
+        console.log('创建饼图，数据:', pieData);
+        var pieChart = new Chart(ctx, {
+          type: 'pie',
+          data: pieData,
+          options: {
+            responsive: true,
+            maintainAspectRatio: false
+          }
+        });
+      }
+    });
+  });
+</script>
+{% endblock %}

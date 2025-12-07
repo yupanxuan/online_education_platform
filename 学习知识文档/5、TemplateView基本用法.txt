@@ -1,0 +1,433 @@
+# TemplateView 基本用法详解
+
+## 1. TemplateView 是什么？
+
+TemplateView 是 Django 框架中的一个基于类的视图（Class-Based View，简称 CBV），
+专门用于渲染模板并返回 HTML 页面。它是 Django 中最简单、最常用的视图类之一，
+适用于展示静态或简单动态内容的页面。
+
+## 2. TemplateView 的基本定义
+
+TemplateView 位于 `django.views.generic.base` 模块中，可以通过以下方式导入：
+```python
+from django.views.generic import TemplateView
+```
+
+## 3. 最简单的 TemplateView 使用方法
+
+### 3.1 创建一个基础的 TemplateView 类
+
+```python
+# views.py
+from django.views.generic import TemplateView
+
+class DashboardView(TemplateView):
+    template_name = 'home/dashboard.html'
+```
+
+这个简单的类实现了一个完整的视图功能，它会自动查找
+并渲染 `home/dashboard.html` 模板文件。
+
+### 3.2 在 URL 配置中使用 TemplateView
+
+有两种方式在 URL 配置中使用 TemplateView：
+
+#### 方式一：直接使用 as_view() 方法
+
+```python
+# urls.py
+from django.urls import path
+from .views import DashboardView
+
+urlpatterns = [
+    path('dashboard/', DashboardView.as_view(), name='dashboard'),
+]
+```
+
+#### 方式二：直接在 URL 中指定模板（无需创建视图类）
+
+```python
+# urls.py
+from django.urls import path
+from django.views.generic import TemplateView
+
+urlpatterns = [
+    path('about/', TemplateView.as_view(template_name='home/about.html'), name='about'),
+]
+```
+
+## 4. TemplateView 的核心属性
+
+TemplateView 有几个重要的属性，你可以在子类中定义它们：
+
+### 4.1 template_name
+
+这是最基本的属性，指定要渲染的模板文件路径：
+
+```python
+class MyView(TemplateView):
+    template_name = 'myapp/my_template.html'
+```
+
+### 4.2 http_method_names
+
+指定视图支持的 HTTP 方法列表：
+
+```python
+class ReadOnlyView(TemplateView):
+    http_method_names = ['get', 'head']  # 只支持 GET 和 HEAD 请求
+```
+
+### 4.3 extra_context
+
+提供额外的上下文数据，可以是字典或返回字典的可调用对象：
+
+```python
+class WelcomeView(TemplateView):
+    template_name = 'welcome.html'
+    extra_context = {
+        'site_name': '我的网站',
+        'year': 2024
+    }
+```
+
+## 5. 向模板传递数据（上下文）
+
+### 5.1 使用 extra_context 属性
+
+```python
+class AboutView(TemplateView):
+    template_name = 'about.html'
+    extra_context = {'page_title': '关于我们'}
+```
+
+### 5.2 重写 get_context_data 方法（更灵活）
+
+当需要动态生成上下文数据时，应该重写 `get_context_data` 方法：
+
+```python
+class DashboardView(TemplateView):
+    template_name = 'home/dashboard.html'
+    
+    def get_context_data(self, **kwargs):
+        # 调用父类的方法获取基本上下文
+        context = super().get_context_data(**kwargs)
+        
+        # 添加自定义上下文数据
+        context['user_count'] = User.objects.count()
+        context['article_count'] = Article.objects.count()
+        context['current_time'] = timezone.now()
+        
+        return context
+```
+
+这样，在模板中就可以直接使用这些变量：
+
+```html
+<!-- dashboard.html -->
+<h1>仪表盘</h1>
+<p>用户总数: {{ user_count }}</p>
+<p>文章总数: {{ article_count }}</p>
+<p>当前时间: {{ current_time }}</p>
+```
+
+## 6. 接收 URL 参数
+
+TemplateView 可以接收 URL 中定义的参数，并将它们传递给模板：
+
+### 6.1 在 URL 中定义参数
+
+```python
+# urls.py
+urlpatterns = [
+    path('profile/<str:username>/', ProfileView.as_view(), name='profile'),
+]
+```
+
+### 6.2 在视图中使用参数
+
+```python
+class ProfileView(TemplateView):
+    template_name = 'profile.html'
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        
+        # 获取 URL 中的 username 参数
+        username = kwargs.get('username')
+        
+        # 使用参数进行查询
+        try:
+            user = User.objects.get(username=username)
+            context['profile_user'] = user
+        except User.DoesNotExist:
+            context['error'] = '用户不存在'
+        
+        return context
+```
+
+## 7. 重写 get 方法
+
+有时需要在渲染模板前执行一些额外的逻辑，可以重写 `get` 方法：
+
+```python
+class ProtectedView(TemplateView):
+    template_name = 'protected.html'
+    
+    def get(self, request, *args, **kwargs):
+        # 检查用户是否有权限
+        if not request.user.is_authenticated:
+            return redirect('login')
+        
+        # 如果有权限，继续处理请求
+        return super().get(request, *args, **kwargs)
+```
+
+## 8. TemplateView 支持的其他 HTTP 方法
+
+虽然 TemplateView 默认主要处理 GET 请求，但你可以重写其他方法来支持不同的 HTTP 操作：
+
+```python
+class ContactView(TemplateView):
+    template_name = 'contact.html'
+    
+    def post(self, request, *args, **kwargs):
+        # 处理表单提交
+        name = request.POST.get('name')
+        email = request.POST.get('email')
+        message = request.POST.get('message')
+        
+        # 保存联系信息或发送邮件
+        # ...
+        
+        # 重新渲染模板，显示成功信息
+        context = self.get_context_data(**kwargs)
+        context['success'] = True
+        return self.render_to_response(context)
+```
+
+## 9. TemplateView 与函数式视图的对比
+
+### 9.1 函数式视图实现
+
+```python
+def dashboard_view(request):
+    context = {
+        'user_count': User.objects.count(),
+        'article_count': Article.objects.count()
+    }
+    return render(request, 'home/dashboard.html', context)
+```
+
+### 9.2 类视图（TemplateView）实现
+
+```python
+class DashboardView(TemplateView):
+    template_name = 'home/dashboard.html'
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['user_count'] = User.objects.count()
+        context['article_count'] = Article.objects.count()
+        return context
+```
+
+### 9.3 优缺点对比
+
+| 特性 | 函数式视图 | 类视图 (TemplateView) |
+|------|-----------|---------------------|
+| 代码量 | 通常更少 | 对于复杂视图可能更多 |
+| 继承与重用 | 较难 | 简单，可通过继承扩展功能 |
+| 维护性 | 小型项目简单，大型项目复杂 | 大型项目中更好维护 |
+| 代码组织 | 平铺式 | 结构化，使用方法区分不同逻辑 |
+
+## 10. 实际应用示例
+
+### 10.1 创建静态页面
+
+```python
+# 无需传递数据的简单页面
+class AboutView(TemplateView):
+    template_name = 'about.html'
+```
+
+### 10.2 包含数据库查询的动态页面
+
+```python
+class HomePageView(TemplateView):
+    template_name = 'home.html'
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        # 获取最新的5篇文章
+        context['latest_articles'] = Article.objects.order_by('-created_at')[:5]
+        # 获取热门分类
+        context['popular_categories'] = Category.objects.annotate(
+            article_count=Count('article')
+        ).order_by('-article_count')[:3]
+        return context
+```
+
+### 10.3 根据用户角色显示不同内容
+
+```python
+class DashboardView(TemplateView):
+    template_name = 'dashboard.html'
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        
+        if self.request.user.is_superuser:
+            # 管理员看到的内容
+            context['stats'] = {
+                'total_users': User.objects.count(),
+                'pending_articles': Article.objects.filter(status='pending').count()
+            }
+        elif self.request.user.is_staff:
+            # 编辑看到的内容
+            context['stats'] = {
+                'assigned_articles': Article.objects.filter(editor=self.request.user).count()
+            }
+        else:
+            # 普通用户看到的内容
+            context['stats'] = {
+                'my_articles': Article.objects.filter(author=self.request.user).count()
+            }
+            
+        return context
+```
+
+## 11. 常见问题与解决方案
+
+### 11.1 模板找不到
+
+**问题**：出现 `TemplateDoesNotExist` 错误
+
+**解决方案**：
+- 检查 `template_name` 路径是否正确
+- 确保模板文件存在于应用的 templates 目录中
+- 检查 Django 的 TEMPLATES 设置是否包含了应用目录
+
+### 11.2 上下文变量在模板中不可用
+
+**问题**：在 `get_context_data` 中设置的变量在模板中无法访问
+
+**解决方案**：
+- 确保正确调用了 `super().get_context_data(**kwargs)`
+- 确保在方法结束时返回了 context 变量
+- 检查变量名是否拼写正确
+
+### 11.3 URL 参数未传递到视图
+
+**问题**：无法在视图中获取 URL 中定义的参数
+
+**解决方案**：
+- 确保 URL 模式中的参数名与视图中的参数名一致
+- 参数会通过 `**kwargs` 传递给 `get_context_data` 和其他方法
+
+## 12. 最佳实践
+
+1. **使用有意义的视图类名**：如 `HomePageView`、`AboutView` 等
+
+2. **合理组织上下文数据**：
+   ```python
+   def get_context_data(self, **kwargs):
+       context = super().get_context_data(**kwargs)
+       
+       # 按功能分组上下文数据
+       context['site_info'] = self.get_site_info()
+       context['featured_content'] = self.get_featured_content()
+       
+       return context
+       
+   def get_site_info(self):
+       return {'name': '我的网站', 'description': '...'}
+   ```
+
+3. **分离业务逻辑**：将复杂的数据库查询或业务逻辑放到单独的方法中
+
+4. **使用装饰器保护视图**：
+   ```python
+   from django.contrib.auth.decorators import login_required
+   from django.utils.decorators import method_decorator
+   
+   @method_decorator(login_required, name='dispatch')
+   class ProfileView(TemplateView):
+       template_name = 'profile.html'
+   ```
+
+5. **使用 mixins 扩展功能**：创建可重用的功能组件
+   ```python
+   class LoginRequiredMixin:
+       @method_decorator(login_required)
+       def dispatch(self, *args, **kwargs):
+           return super().dispatch(*args, **kwargs)
+   
+   class ProtectedView(LoginRequiredMixin, TemplateView):
+       template_name = 'protected.html'
+   ```
+
+## 13. 进阶用法：TemplateView 子类
+
+Django 还提供了几个 TemplateView 的专用子类，适用于特定场景：
+
+### 13.1 RedirectView
+
+用于重定向到其他 URL：
+
+```python
+from django.views.generic import RedirectView
+
+class HomeRedirectView(RedirectView):
+    url = '/dashboard/'
+    # 或者使用 pattern_name
+    # pattern_name = 'dashboard'
+```
+
+### 13.2 ListView
+
+显示对象列表，是 TemplateView 的扩展：
+
+```python
+from django.views.generic import ListView
+
+class ArticleListView(ListView):
+    model = Article
+    template_name = 'article_list.html'
+    context_object_name = 'articles'  # 模板中的变量名
+    paginate_by = 10  # 分页，每页10条
+```
+
+### 13.3 DetailView
+
+显示单个对象的详细信息：
+
+```python
+from django.views.generic import DetailView
+
+class ArticleDetailView(DetailView):
+    model = Article
+    template_name = 'article_detail.html'
+    # 默认上下文变量是 'article'，可以通过 context_object_name 更改
+```
+
+## 14. 总结
+
+TemplateView 是 Django 中最简单但功能强大的基于类的视图。它特别适合于：
+
+- 静态内容页面
+- 需要从数据库获取少量数据的简单动态页面
+- 作为更复杂视图的基础类
+
+通过继承 TemplateView 并重写相应的方法，你可以轻松创建各种类型的视图，同时享受代码重用和结构化的优势。
+
+## 15. 练习
+
+尝试完成以下练习来巩固 TemplateView 的知识：
+
+1. 创建一个显示当前时间和日期的页面
+2. 创建一个用户个人资料页面，接收用户名作为 URL 参数
+3. 创建一个需要登录才能访问的仪表盘页面，显示用户的基本信息
+4. 创建一个带有表单的页面，处理 POST 请求并显示结果
+
+通过这些练习，你将能够熟练掌握 TemplateView 的各种用法，为开发更复杂的 Django 应用打下坚实的基础。

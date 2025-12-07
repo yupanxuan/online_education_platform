@@ -1,0 +1,302 @@
+# Vue 3 核心语法知识
+
+## 1. 应用初始化
+```javascript
+// 导入Vue 3的createApp函数
+import { createApp } from 'vue'
+// 导入App组件
+import App from './App.vue'
+// 创建应用实例
+const app = createApp(App)
+// 挂载应用到DOM
+app.mount('#app')
+```
+
+## 2. 组合式 API (Composition API)
+
+### 2.1 `<script setup>` 语法糖
+```vue
+<script setup>
+// 导入响应式API
+import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
+
+// 组件逻辑
+</script>
+```
+
+### 2.2 响应式数据
+- **ref**: 创建基础类型的响应式数据
+  ```javascript
+  const count = ref(0)
+  console.log(count.value) // 访问值需要 .value
+  count.value++ // 修改值
+  ```
+
+- **reactive**: 创建对象类型的响应式数据
+  ```javascript
+  const user = reactive({
+    name: '张三',
+    age: 20
+  })
+  // 直接访问属性，不需要 .value
+  console.log(user.name)
+  user.age++
+  ```
+
+### 2.3 计算属性
+```javascript
+const count = ref(0)
+// 计算属性：基于 count 的当前值返回其两倍的值
+const doubleCount = computed(() => count.value * 2)
+```
+
+### 2.4 生命周期钩子
+```javascript
+onMounted(() => {
+  console.log('组件挂载完成')
+})
+
+onUnmounted(() => {
+  console.log('组件卸载')
+})
+```
+
+## 3. 模板语法
+
+### 3.1 插值表达式
+```vue
+<template>
+  <div>{{ message }}</div>
+</template>
+```
+
+### 3.2 指令
+- **v-bind**: 绑定属性
+  ```vue
+  // 使用 v-bind 简写（冒号）绑定 img 的 src 与 alt 属性，实现动态图片展示
+  // 两个参数的意思是：:src 绑定图片地址，:alt 绑定图片的描述文本
+  <img :src="imageUrl" :alt="description">
+  ```
+
+- **v-on**: 绑定事件
+  ```vue
+  <button @click="handleClick">点击</button>
+  ```
+
+- **v-for**: 循环渲染
+  ```vue
+  <div v-for="item in items" :key="item.id">
+    {{ item.name }}
+  </div>
+  ```
+
+- **v-if/v-show**: 条件渲染
+  ```vue
+  // v-if 是真正的条件渲染：当条件为 false 时，元素不会存在于 DOM 中，切换开销较高，适合不频繁切换的场景
+  // v-show 只是简单地切换元素的 display CSS 属性，DOM 始终存在，适合频繁切换显示/隐藏的场景
+  <div v-if="isVisible">可见内容</div>
+  <div v-show="isDisplayed">显示内容</div>
+  ```
+
+## 4. Vue Router 4
+
+### 4.1 创建路由实例
+```javascript
+import { createRouter, createWebHistory } from 'vue-router'
+
+// 从 vue-router 中按需导入“创建路由实例”与“创建历史模式”两个核心函数
+import { createRouter, createWebHistory } from 'vue-router'
+
+// 定义路由表：每个对象代表一条路由规则
+const routes = [
+  {
+    path: '/',                 // 访问路径
+    component: () => import('@/views/home/index.vue'), // 加载首页组件
+    meta: { title: '首页' }   // 自定义元信息，常用于浏览器标题或权限控制
+  }
+]
+
+// 调用 createRouter 创建路由实例
+const router = createRouter({
+  history: createWebHistory(), // 使用 HTML5 模式（无 # 号）
+  routes                        // 注入上面定义的路由表
+})
+
+// 导出路由实例，供 main.js 统一注册
+export default router
+```
+
+### 4.2 路由嵌套
+```javascript
+const routes = [
+  {
+    path: '/',
+    component: () => import('@/layout/index.vue'),
+    children: [
+      { path: '', component: () => import('@/views/home/index.vue') }
+    ]
+  }
+]
+```
+
+### 4.3 路由加载
+```javascript
+component: () => import('@/views/articleList.vue')
+```
+
+## 5. Pinia 状态管理
+
+### 5.1 定义 Store
+```javascript
+// 从 pinia 中按需导入“定义 Store”的核心函数 defineStore
+import { defineStore } from 'pinia'
+
+// 使用 defineStore 创建一个名为 main 的全局状态仓库
+// 第一个参数 'main' 是该 Store 的唯一标识符，不能重复
+// 第二个参数是一个配置对象，包含 state、getters 和 actions
+export const useMainStore = defineStore('main', {
+
+  // state 是一个函数，返回一个对象，用来集中管理组件之间需要共享的响应式数据
+  state: () => ({
+    // userInfo 用于保存当前登录用户的基本信息，初始为空对象
+    userInfo: {}
+  }),
+
+  // getters 相当于“计算属性”，用于基于 state 派生出新的状态，具有缓存特性
+  getters: {
+    // getUsername 是一个箭头函数，接收 state 作为参数
+    // 如果 userInfo 存在且包含 name 字段，则返回该字段值；否则返回空字符串
+    getUsername: (state) => state.userInfo?.name || ''
+  },
+
+  // actions 用来定义修改 state 的方法，可以是同步或异步函数
+  actions: {
+
+    // setUserInfo 用于更新整个 userInfo 对象
+    // 参数 info 是外部传入的新用户信息对象
+    setUserInfo(info) {
+      // 直接把传入的 info 赋值给 state 中的 userInfo，实现响应式更新
+      this.userInfo = info
+    },
+
+    // logout 用于执行用户退出登录的逻辑
+    logout() {
+      // 清空 userInfo，恢复为初始空对象，表示用户已退出
+      this.userInfo = {}
+    }
+  }
+})
+```
+
+### 5.2 在组件中使用 Store
+```javascript
+import { useMainStore } from '@/store'
+
+const store = useMainStore()
+// 访问状态
+console.log(store.userInfo)
+// 调用方法
+store.setUserInfo({ name: '李四' })
+```
+
+## 6. 组件通信
+
+### 6.1 Props
+```
+// 在 <script setup> 语法糖中，使用 defineProps 宏声明当前组件可以接收的外部属性（Props）
+// defineProps 不需要手动导入，编译时会自动注入
+const props = defineProps({
+  // 声明一个名为 title 的属性，类型为 String，未设置默认值时，父组件必须传入
+  title: String,
+
+  // 声明一个名为 count 的属性，类型为 Number
+  // 如果父组件没有传入，则使用默认值 0
+  count: {
+    type: Number,
+    default: 0
+  }
+})
+// 注意：由于使用了 <script setup>，props 对象会自动暴露给模板，无需 return
+// 在模板中可直接使用 {{ title }} 或 {{ count }} 访问
+```
+
+### 6.2 Emits
+```
+// 在 <script setup> 语法糖中，使用 defineEmits 宏声明当前组件可以触发的自定义事件
+// defineEmits 不需要手动导入，编译时会自动注入
+// 此处声明了两个事件：'update:modelValue'（常用于 v-model 双向绑定）和 'submit'（表单提交）
+const emit = defineEmits(['update:modelValue', 'submit'])
+
+// 定义一个提交处理函数，在用户点击提交按钮或其他触发条件时被调用
+const handleSubmit = () => {
+  // 触发 'submit' 事件，并将组件内部的 formData 对象作为参数传递给父组件
+  // 父组件可通过 @submit="父组件方法" 监听此事件并接收 formData
+  emit('submit', formData)
+}
+</script>
+```
+
+## 7. 新特性
+
+### 7.1 多根节点组件
+```vue
+<template>
+  <header>头部</header>
+  <main>内容</main>
+  <footer>底部</footer>
+</template>
+```
+
+### 7.2 Teleport
+将组件内容渲染到指定位置
+```vue
+<Teleport to="body">
+  <div class="modal">模态框内容</div>
+</Teleport>
+```
+
+### 7.3 Suspense
+处理异步组件加载状态
+```vue
+// Suspense 是 Vue3 提供的内置组件，用于优雅地处理异步组件的加载状态。
+// 它通过“插槽”机制，把“成功渲染”与“加载中”两种状态分开管理，
+// 避免在数据未返回前页面出现空白或报错。
+<Suspense>
+  <!-- 默认插槽：当异步组件加载成功时渲染 -->
+  <template #default>
+    <!-- AsyncComponent 通常是一个异步导入的组件：
+         const AsyncComponent = defineAsyncComponent(() => import('./AsyncComponent.vue')) -->
+    <AsyncComponent />
+  </template>
+  <!-- 备用插槽：在异步组件尚未加载完成时显示占位内容 -->
+  <template #fallback>
+    <!-- 这里可以放 loading 动画、骨架屏或简单文字提示 -->
+    <div>加载中...</div>
+  </template>
+</Suspense>
+```
+
+## 8. 全局属性与插件
+```javascript
+// 注册全局属性
+app.config.globalProperties.$axios = axios
+
+// 使用插件
+app.use(ElementPlus)
+app.use(VueRouter)
+app.use(createPinia())
+```
+
+## 9. 项目使用的第三方库
+- **Element Plus**: UI组件库
+- **Vant**: 移动端UI组件库
+- **Vue Router 4**: 路由管理
+- **Pinia**: 状态管理
+- **Axios**: HTTP请求库
+
+## 10. 代码组织模式
+- 使用 `@` 别名指向 `src` 目录
+- 组件化开发，拆分公共组件
+- 路由懒加载优化性能
+- 使用Pinia替代Vuex进行状态管理
+- 组合式API提高代码复用性

@@ -1,0 +1,24 @@
+在Django模型中，Meta类是一个特殊的内部类，用于定义模型的元数据和配置信息。
+这是Python类嵌套的一种典型应用场景，用于将与模型本身相关的配置集中管理。
+
+名称必须是 Meta ，区分大小写
+
+- 是用来定义模型的元数据和配置信息的
+- 使配置选项可以集中管理，更易于维护
+- Django框架会自动识别并处理这个特殊的内部类
+
+- 常用的配置有（带参数）：
+    - db_table = 'table_name' 数据库表名
+    - verbose_name = 'model_name' 模型在Admin中的显示名称
+    - verbose_name_plural = 'model_names' 模型在Admin中的显示名称（复数形式）
+    - ordering = ['field_name'] 默认排序字段
+    - unique_together = [('field1', 'field2')] 唯一约束
+    - index_together = [('field1', 'field2')] 索引
+    - db_index = True 为字段添加索引
+    - managed = True 是否由Django管理数据库表
+    - default_permissions = ('add', 'change', 'delete', 'view') 默认权限
+    - permissions = [('permission_name', 'permission_display_name')] 自定义权限
+    - db_tablespace = 'tablespace_name' 数据库表空间
+    - indexes = [models.Index(fields=['field1', 'field2'])] 自定义索引
+    - ordering = ['field_name'] 默认排序字段
+    

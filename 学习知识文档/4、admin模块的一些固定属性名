@@ -1,0 +1,11 @@
+- 固定属性名有：
+
+- search_fields ：配置搜索字段
+- list_display ：控制列表页显示的字段
+- list_filter ：配置侧边栏过滤器
+- readonly_fields ：设置只读字段
+- fieldsets ：配置编辑页面的字段分组
+- list_per_page ：设置每页显示的记录数
+- date_hierarchy ：配置按日期层次导航
+- 注意 ：如果名称拼写错误（如 searchField 、 SearchFields ），
+  Django Admin将无法识别这些配置，搜索功能将不会生效。
